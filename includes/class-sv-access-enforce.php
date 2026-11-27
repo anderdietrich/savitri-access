@@ -40,26 +40,66 @@ function sv_access_user_is_restricted() {
  * @return bool
  */
 function sv_access_would_lock_out( $hidden ) {
-	$registry = sv_access_registry();
-	$menus    = 0;
-	$visible  = 0;
+	$registry  = sv_access_registry();
+	$protected = sv_access_protected_keys();
 
-	foreach ( array_keys( $registry ) as $key ) {
-		// Só menus de verdade: os recursos fixos (barra, widgets, painel)
-		// não contam como menu restante.
-		if ( 0 !== strpos( (string) $key, 'menu:' ) ) {
+	// Submenus por pai: um pai oculto leva os filhos, mas um pai visível com
+	// filho visível é uma tela que a pessoa ainda alcança.
+	$subs = array();
+
+	foreach ( $registry as $key => $item ) {
+		if ( 0 !== strpos( (string) $key, 'submenu:' ) ) {
 			continue;
 		}
 
-		if ( in_array( (string) $key, sv_access_protected_keys(), true ) ) {
+		$parent = (string) ( $item['menu'] ?? '' );
+
+		if ( '' !== $parent ) {
+			$subs[ $parent ][] = (string) $key;
+		}
+	}
+
+	$menus   = 0;
+	$visible = 0;
+
+	foreach ( array_keys( $registry ) as $key ) {
+		$key = (string) $key;
+
+		// Só menus de verdade: os recursos fixos (barra, widgets, painel)
+		// não contam como menu restante.
+		if ( 0 !== strpos( $key, 'menu:' ) ) {
+			continue;
+		}
+
+		$parent = substr( $key, 5 );
+
+		// Um pai protegido (o menu único "Savitri") não é uma tela: o que conta
+		// é o que existe embaixo dele. Contá-lo como menu faria a limpeza
+		// enxergar "nenhum menu visível" só porque os itens viraram submenus —
+		// e aí a proteção contra travamento desligaria TODAS as regras.
+		if ( in_array( $key, $protected, true ) ) {
+			foreach ( (array) ( $subs[ $parent ] ?? array() ) as $sub_key ) {
+				if ( ! isset( $hidden[ $sub_key ] ) ) {
+					++$menus;
+					++$visible;
+					break;
+				}
+			}
+
 			continue;
 		}
 
 		++$menus;
 
-		if ( ! isset( $hidden[ $key ] ) ) {
-			++$visible;
+		if ( isset( $hidden[ $key ] ) ) {
+			continue;
 		}
+
+		++$visible;
+
+		// Pai visível sem submenu declarado: já conta. Com submenus, o pai
+		// sozinho não é tela — quem manda são os filhos, que têm a própria
+		// chave na regra.
 	}
 
 	return $menus > 0 && 0 === $visible;
@@ -157,6 +197,36 @@ function sv_access_filter_menu() {
 add_action( 'admin_menu', 'sv_access_filter_menu', 9999 );
 
 /**
+ * A página é filha de um menu pai (menus aninhados) em vez de ser topo?
+ *
+ * Com o menu único "Savitri", telas como sv-leads e sv-access existem só como
+ * submenu. O WordPress monta a URL como admin.php?page=slug, mas a chave da
+ * regra é submenu:savitri/slug — e é por ela que o bloqueio precisa olhar.
+ *
+ * @param string $page Slug da página.
+ * @return bool
+ */
+function sv_access_page_has_parent( $page ) {
+	global $submenu;
+
+	$page = (string) $page;
+
+	if ( '' === $page || ! is_array( $submenu ) ) {
+		return false;
+	}
+
+	foreach ( $submenu as $parent => $items ) {
+		foreach ( (array) $items as $item ) {
+			if ( isset( $item[2] ) && $page === (string) $item[2] ) {
+				return true;
+			}
+		}
+	}
+
+	return false;
+}
+
+/**
  * Descobre o recurso que corresponde à tela atual.
  *
  * @param string $pagenow Arquivo do admin em execução.
@@ -179,6 +249,15 @@ function sv_access_current_resources( $pagenow ) {
 			if ( false !== strpos( $key, '/' . $page ) ) {
 				$keys[] = $key;
 			}
+		}
+
+		// Com o menu único, a tela é filha de "savitri" e não de admin.php:
+		// a chave gravada é submenu:savitri/<page>. Antes do menu único a
+		// mesma tela era topo de menu, e a regra antiga esconde a URL por
+		// menu:<page> — as duas formas contam.
+		if ( sv_access_page_has_parent( $page ) ) {
+			$keys[] = 'submenu:savitri/' . $page;
+			$keys[] = 'submenu:' . $pagenow . '/' . $page;
 		}
 
 		return array_values( array_unique( $keys ) );
