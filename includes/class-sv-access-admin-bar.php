@@ -23,7 +23,8 @@ function sv_access_admin_bar_core_items() {
 	return array(
 		'wp-logo'      => __( 'Logo do WordPress (menu "Sobre", "WordPress.org")', 'savitri-access' ),
 		'site-name'    => __( 'Nome do site (leva ao site)', 'savitri-access' ),
-		'search'       => __( 'Busca (lupa com Ctrl+K)', 'savitri-access' ),
+		'search'       => __( 'Busca do site (campo de busca — só aparece fora do painel)', 'savitri-access' ),
+		'command-palette' => __( 'Paleta de comandos (o botão "Ctrl+K" do painel)', 'savitri-access' ),
 		'comments'     => __( 'Comentários (balão com o contador)', 'savitri-access' ),
 		'new-content'  => __( 'Novo (atalho de + para criar conteúdo)', 'savitri-access' ),
 		'my-account'   => __( 'Minha conta (avatar, perfil, sair)', 'savitri-access' ),
@@ -155,7 +156,17 @@ function sv_access_capture_admin_bar( $bar ) {
 		// Os nós de topo dos plugins viram itens da tela.
 		$parent = isset( $node->parent ) ? (string) $node->parent : '';
 
-		if ( '' !== $parent ) {
+		// Os grupos fixos da barra não são botões: são as gavetas onde os itens
+		// ficam. Entram para que os filhos deles sejam visitados, mas não viram
+		// item da tela.
+		if ( in_array( (string) $id, array( 'top-primary', 'top-secondary', 'top-menu' ), true ) ) {
+			continue;
+		}
+
+		// Itens de topo e os que moram nas gavetas da direita ("top-secondary"
+		// e "top-menu") são botões de verdade. Sem incluir as gavetas, o nó da
+		// paleta de comandos (Ctrl+K) nunca entrava na lista.
+		if ( '' !== $parent && ! in_array( $parent, array( 'top-secondary', 'top-menu' ), true ) ) {
 			continue;
 		}
 

@@ -232,3 +232,50 @@ ok( $bar_icon3->has_node( 'search' ), 'os demais continuam' );
 
 $GLOBALS['__options'] = array();
 $GLOBALS['sv_access_admin_bar_nodes'] = array();
+
+group( 'Barra: itens da direita entram no catálogo (caso Ctrl+K)' );
+
+// Na barra, os botões da direita são filhos de "top-secondary"/"top-menu".
+// Filtrar só nó de topo deixava a paleta de comandos (Ctrl+K) de fora: ela
+// aparecia no painel e não na lista, sem como ocultar.
+$GLOBALS['__options'] = array();
+
+$bar_cp = new WP_Admin_Bar();
+$bar_cp->add_node( array( 'id' => 'top-secondary', 'title' => '' ) );
+$bar_cp->add_node(
+	array(
+		'parent' => 'top-secondary',
+		'id'     => 'command-palette',
+		'title'  => '<span class="ab-icon" aria-hidden="true"></span><span class="ab-label"><kbd>Ctrl+K</kbd></span>',
+	)
+);
+$bar_cp->add_node( array( 'id' => 'search', 'title' => '<form id="adminbarsearch"></form>', 'parent' => 'top-secondary' ) );
+
+sv_access_capture_admin_bar( $bar_cp );
+$cat_cp = sv_access_admin_bar_items();
+
+ok( isset( $cat_cp['command-palette'] ), 'paleta de comandos (Ctrl+K) entra no catálogo' );
+ok( isset( $cat_cp['search'] ), 'busca entra no catálogo' );
+ok( false === strpos( (string) $cat_cp['search'], 'Ctrl+K' ), 'busca não é rotulada como Ctrl+K' );
+
+// O nó marcado realmente sai da barra.
+$GLOBALS['__options'] = array(
+	'sv_access_rules' => array(
+		'roles' => array(),
+		'users' => array( 10 => array( 'adminbar:command-palette' => 1 ) ),
+	),
+);
+$GLOBALS['__user'] = sv_user( 'editor', 10 );
+
+$bar_cp2 = new WP_Admin_Bar();
+$bar_cp2->add_node( array( 'id' => 'top-secondary', 'title' => '' ) );
+$bar_cp2->add_node( array( 'parent' => 'top-secondary', 'id' => 'command-palette', 'title' => 'Ctrl+K' ) );
+$bar_cp2->add_node( array( 'parent' => 'top-secondary', 'id' => 'my-account', 'title' => 'Conta' ) );
+
+sv_access_capture_admin_bar( $bar_cp2 );
+
+ok( ! $bar_cp2->has_node( 'command-palette' ), 'Ctrl+K marcado sai da barra' );
+ok( $bar_cp2->has_node( 'my-account' ), 'os demais da direita continuam' );
+
+$GLOBALS['__options'] = array();
+$GLOBALS['sv_access_admin_bar_nodes'] = array();
