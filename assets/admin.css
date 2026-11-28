@@ -305,12 +305,25 @@
 
 /* ---------- seletor de escopo ---------- */
 
+/* Grade de três colunas com larguras definidas: antes era flex com
+   min-width solto, e o campo do tipo ficava com um vão estranho entre ele
+   e o do papel/usuário, com o botão boiando à direita. */
 .sv-picker {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-template-columns: 190px minmax(220px, 1fr) auto;
 	gap: 12px;
-	align-items: flex-end;
+	align-items: end;
 	margin: 0;
+}
+
+.sv-picker__field--wide {
+	min-width: 0;
+}
+
+@media (max-width: 782px) {
+	.sv-picker {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 .sv-picker__field {
@@ -320,8 +333,14 @@
 	min-width: 180px;
 }
 
-.sv-picker__field--wide {
-	flex: 1 1 320px;
+.sv-picker__field select {
+	width: 100%;
+}
+
+.sv-picker > .button,
+.sv-picker > .button-primary {
+	height: 40px;
+	margin: 0;
 }
 
 .sv-picker__field span {
@@ -469,16 +488,32 @@
 	margin: 0;
 }
 
+/* Interruptor: mesmo elemento, desenho de trilho + botão. A área clicável
+   continua sendo a linha inteira, então quem usa teclado ou toque não perde
+   nada em relação à caixa antiga. */
 .sv-check__box {
 	position: relative;
 	flex: 0 0 auto;
-	width: 18px;
-	height: 18px;
+	width: 36px;
+	height: 20px;
 	margin-top: 1px;
 	border: 1px solid #c3cedb;
-	border-radius: 5px;
+	border-radius: 999px;
+	background: #eef2f7;
+	transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.sv-check__box::after {
+	content: "";
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
 	background: #fff;
-	transition: background 0.15s ease, border-color 0.15s ease;
+	box-shadow: 0 1px 2px rgba(13, 27, 43, 0.25);
+	transition: transform 0.18s ease;
 }
 
 .sv-check input[type="checkbox"]:checked + .sv-check__box {
@@ -487,16 +522,10 @@
 }
 
 .sv-check input[type="checkbox"]:checked + .sv-check__box::after {
-	content: "";
-	position: absolute;
-	left: 5px;
-	top: 1px;
-	width: 5px;
-	height: 10px;
-	border-right: 2px solid #fff;
-	border-bottom: 2px solid #fff;
-	transform: rotate(45deg);
+	transform: translateX(16px);
 }
+
+
 
 .sv-check input[type="checkbox"]:focus-visible + .sv-check__box {
 	outline: 2px solid var(--sv-blue);
@@ -703,4 +732,43 @@
 	line-height: 1.5;
 	color: var(--sv-muted);
 	max-width: 560px;
+}
+
+/* ---------- escolha antes de abrir ---------- */
+
+.sv-empty-open {
+	border-style: dashed;
+	background: #fbfcfe;
+	box-shadow: none;
+}
+
+.sv-empty-open__title {
+	margin: 0 0 4px;
+	font-size: 14px;
+	font-weight: 650;
+	color: var(--sv-navy);
+}
+
+.sv-empty-open__hint {
+	margin: 0;
+	font-size: 13px;
+	color: var(--sv-muted);
+	max-width: 60ch;
+}
+
+/* Confirmação do salvamento automático. */
+.sv-saved {
+	font-size: 12.5px;
+	color: var(--sv-muted);
+	transition: color 0.2s ease;
+}
+
+.sv-saved.is-ok {
+	color: var(--sv-green);
+	font-weight: 600;
+}
+
+.sv-saved.is-erro {
+	color: var(--sv-red);
+	font-weight: 600;
 }

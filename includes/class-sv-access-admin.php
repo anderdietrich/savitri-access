@@ -191,6 +191,38 @@ function sv_access_handle_save() {
 add_action( 'admin_post_sv_access_save', 'sv_access_handle_save' );
 
 /**
+ * Salva por AJAX: a tela aplica a alteração na hora, sem passar pelo botão.
+ *
+ * Reusa o mesmo nonce e as mesmas funções do envio normal, para as duas
+ * portas não divergirem com o tempo.
+ *
+ * @return void
+ */
+function sv_access_ajax_save() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_send_json_error( array( 'msg' => __( 'Sem permissão.', 'savitri-access' ) ), 403 );
+	}
+
+	check_ajax_referer( 'sv_access_save' );
+
+	$scope  = isset( $_POST['scope'] ) ? sanitize_key( wp_unslash( $_POST['scope'] ) ) : '';
+	$id     = isset( $_POST['scope_id'] ) ? sanitize_text_field( wp_unslash( $_POST['scope_id'] ) ) : '';
+	$hidden = isset( $_POST['hidden'] ) ? (array) wp_unslash( $_POST['hidden'] ) : array();
+	$hidden = array_map( 'sv_access_clean_key', $hidden );
+
+	$landing = isset( $_POST['sv_landing'] ) ? sv_access_clean_key( wp_unslash( $_POST['sv_landing'] ) ) : '';
+
+	if ( ! sv_access_save_scope( $scope, $id, $hidden ) ) {
+		wp_send_json_error( array( 'msg' => __( 'Não foi possível salvar.', 'savitri-access' ) ) );
+	}
+
+	sv_access_save_landing( $scope, $id, $landing );
+
+	wp_send_json_success( array( 'ocultos' => count( sv_access_scope_hidden( $scope, $id ) ) ) );
+}
+add_action( 'wp_ajax_sv_access_ajax', 'sv_access_ajax_save' );
+
+/**
  * Lista de usuários restringíveis.
  *
  * @return array<int,array{id:int,name:string,login:string,roles:string}>
@@ -374,6 +406,11 @@ function sv_access_render() {
 	$msg      = isset( $_GET['sv_msg'] ) ? sanitize_key( wp_unslash( $_GET['sv_msg'] ) ) : '';
 	$roles    = sv_access_roles();
 	$usuarios = sv_access_user_list();
+
+	// Os menus só aparecem depois de "Abrir": a tela abre limpa, só com a
+	// escolha de quem ajustar, em vez de despejar 80 recursos de um papel
+	// que talvez nem seja o que ele queria ver.
+	$aberto = ! empty( $_GET['open'] );
 	?>
 	<div class="wrap sv-app">
 
@@ -437,6 +474,7 @@ function sv_access_render() {
 					<div class="sv-card__body">
 						<form method="get" class="sv-picker">
 							<input type="hidden" name="page" value="sv-access">
+							<input type="hidden" name="open" value="1">
 
 							<label class="sv-picker__field">
 								<span><?php esc_html_e( 'Tipo', 'savitri-access' ); ?></span>
@@ -478,7 +516,15 @@ function sv_access_render() {
 					</div>
 				</section>
 
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<?php if ( ! $aberto ) : ?>
+					<section class="sv-card sv-empty-open">
+						<div class="sv-card__body">
+							<p class="sv-empty-open__title"><?php esc_html_e( 'Escolha o tipo e o responsável e clique em "Abrir".', 'savitri-access' ); ?></p>
+							<p class="sv-empty-open__hint"><?php esc_html_e( 'Os menus, os ajustes do painel e os botões da barra aparecem aqui depois disso — só os que se aplicam a quem você escolheu.', 'savitri-access' ); ?></p>
+						</div>
+					</section>
+				<?php else : ?>
+				<form method="post" data-sv-autosave action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="sv_access_save">
 					<input type="hidden" name="scope" value="<?php echo esc_attr( $current['scope'] ); ?>">
 					<input type="hidden" name="scope_id" value="<?php echo esc_attr( $current['id'] ); ?>">
@@ -658,8 +704,9 @@ function sv_access_render() {
 
 					<p class="sv-submit">
 						<button type="submit" class="button button-primary">
-							<?php esc_html_e( 'Salvar permissões', 'savitri-access' ); ?>
+							<?php esc_html_e( 'Salvar agora', 'savitri-access' ); ?>
 						</button>
+						<span class="sv-saved" id="sv-saved" role="status" aria-live="polite"><?php esc_html_e( 'Cada alteração já é aplicada sozinha.', 'savitri-access' ); ?></span>
 						<span class="sv-submit__hint">
 							<?php
 							printf(
@@ -671,6 +718,7 @@ function sv_access_render() {
 						</span>
 					</p>
 				</form>
+				<?php endif; ?>
 			</div>
 
 			<aside class="sv-side">
@@ -825,6 +873,79 @@ function sv_access_render() {
 
 		refreshCount();
 
+		/* ---------- salvamento automático ---------- */
+
+		var form = document.querySelector('form[data-sv-autosave]');
+		var aviso = document.getElementById('sv-saved');
+		var timer = null;
+		var enviando = false;
+		var pendente = false;
+
+		function mostra(classe, texto) {
+			if (!aviso) { return; }
+			aviso.className = 'sv-saved ' + (classe ? 'is-' + classe : '');
+			aviso.textContent = texto;
+		}
+
+		function enviar() {
+			if (!form) { return; }
+
+			if (enviando) { pendente = true; return; }
+
+			enviando = true;
+			mostra('', 'Aplicando…');
+
+			var dados = new FormData(form);
+			dados.append('action', 'sv_access_ajax');
+
+			fetch(window.ajaxurl, {
+				method: 'POST',
+				credentials: 'same-origin',
+				body: dados
+			})
+				.then(function (r) { return r.json(); })
+				.then(function (r) {
+					enviando = false;
+
+					if (r && r.success) {
+						mostra('ok', 'Aplicado agora.');
+						setTimeout(function () {
+							if (!pendente) { mostra('', 'Cada alteração já é aplicada sozinha.'); }
+						}, 2500);
+					} else {
+						mostra('erro', (r && r.data && r.data.msg) || 'Não foi possível aplicar.');
+					}
+
+					if (pendente) { pendente = false; enviar(); }
+				})
+				.catch(function () {
+					enviando = false;
+					mostra('erro', 'Sem conexão: a alteração não foi aplicada. Salve de novo.');
+				});
+		}
+
+		function agenda() {
+			clearTimeout(timer);
+			timer = setTimeout(enviar, 400);
+		}
+
+		if (form) {
+			form.addEventListener('change', function (ev) {
+				var alvo = ev.target;
+
+				// O botão de envio não conta como alteração.
+				if (alvo.type === 'submit' || alvo.tagName === 'BUTTON') { return; }
+
+				agenda();
+			});
+
+			// O envio normal continua existindo como escape: se o AJAX
+			// falhar, o botão "Salvar agora" grava do jeito antigo.
+			form.addEventListener('submit', function () {
+				enviando = false;
+			});
+		}
+
 		document.querySelectorAll('.sv-toggle').forEach(function (btn) {
 			btn.addEventListener('click', function () {
 				var box = document.getElementById(btn.dataset.target);
@@ -839,6 +960,10 @@ function sv_access_render() {
 				});
 
 				refreshCount();
+
+				// "Mostrar tudo" e "Ocultar tudo" mudam a regra inteira:
+				// aplicar na hora, senão a tela mente até alguém salvar.
+				if (form) { agenda(); }
 			});
 		});
 	})();

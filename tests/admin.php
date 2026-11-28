@@ -70,7 +70,23 @@ $GLOBALS['__options'] = array(
 );
 // A tela é do administrador do site.
 $GLOBALS['__user'] = sv_user( 'administrator', 12, true );
-$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'editor' );
+
+group( 'Bloco só abre depois do Abrir' );
+
+// Sem o sinalizador, a tela mostra só a escolha: nada de 80 recursos na cara
+// de quem ainda não disse o que quer ajustar.
+$_GET = array( 'page' => 'sv-access' );
+ob_start();
+sv_access_render();
+$fechado = ob_get_clean();
+
+// Campo de verdade, não o seletor de JavaScript que também cita o nome.
+ok( false === strpos( $fechado, 'type="checkbox" name="hidden[]"' ), 'fechado: nenhum recurso é listado' );
+ok( false !== strpos( $fechado, 'sv-empty-open' ), 'fechado: mostra o aviso de escolher e abrir' );
+ok( false !== strpos( $fechado, 'value="1"' ) && false !== strpos( $fechado, 'name="open"' ), 'fechado: o Abrir leva o sinalizador' );
+ok( false !== strpos( $fechado, 'sv-picker' ), 'fechado: o seletor continua na tela' );
+
+$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'editor', 'open' => '1' );
 
 ob_start();
 sv_access_render();
@@ -99,7 +115,7 @@ ok( false === strpos( $html, 'value="menu:options-general.php"' ), 'Configuraç�
 ok( false !== strpos( $html, 'name="scope" value="role"' ), 'escopo viaja no formulário' );
 ok( false !== strpos( $html, 'name="scope_id" value="editor"' ), 'identificador do escopo viaja no formulário' );
 ok( false !== strpos( $html, 'name="_wpnonce"' ), 'nonce presente' );
-ok( false !== strpos( $html, 'Salvar permissões' ), 'botão de salvar presente' );
+ok( false !== strpos( $html, 'Salvar agora' ), 'botão de salvar presente' );
 
 // A regra salva aparece marcada.
 preg_match( '/<input[^>]*value="menu:edit\.php\?post_type=page"[^>]*>/', $html, $m );
@@ -112,7 +128,7 @@ group( 'Estado do hero' );
 
 $GLOBALS['__options'] = array();
 $GLOBALS['__user'] = sv_user( 'administrator', 12, true );
-$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'editor' );
+$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'editor', 'open' => '1' );
 ob_start();
 sv_access_render();
 $html = (string) ob_get_clean();
@@ -129,7 +145,7 @@ $GLOBALS['__options'] = array(
 	),
 );
 $GLOBALS['__user'] = sv_user( 'administrator', 12, true );
-$_GET = array( 'page' => 'sv-access', 'scope' => 'user', 'id' => '11' );
+$_GET = array( 'page' => 'sv-access', 'scope' => 'user', 'id' => '11', 'open' => '1' );
 
 ob_start();
 sv_access_render();
@@ -144,16 +160,16 @@ ok( ! empty( $m[0] ) && preg_match( '/\bchecked\b/', $m[0] ), 'restrição do us
 
 group( 'Escopo padrão e valores inválidos' );
 
-$_GET = array( 'page' => 'sv-access' );
+$_GET = array( 'page' => 'sv-access', 'open' => '1' );
 $cur  = sv_access_current_scope();
 eq( 'role', $cur['scope'], 'sem parâmetro abre em papel' );
 eq( 'administrator', $cur['id'], 'primeiro papel da lista (administrador) selecionado por padrão' );
 
-$_GET = array( 'page' => 'sv-access', 'scope' => 'inventado', 'id' => 'editor' );
+$_GET = array( 'page' => 'sv-access', 'scope' => 'inventado', 'id' => 'editor', 'open' => '1' );
 eq( 'role', sv_access_current_scope()['scope'], 'escopo inválido cai em papel' );
 
 
-$_GET = array( 'page' => 'sv-access', 'scope' => 'user', 'id' => '999' );
+$_GET = array( 'page' => 'sv-access', 'scope' => 'user', 'id' => '999', 'open' => '1' );
 $cur = sv_access_current_scope();
 ok( '999' !== $cur['id'], 'usuário inexistente cai num válido' );
 
@@ -204,7 +220,7 @@ $GLOBALS['__options'] = array(
 	'sv_access_rules' => array( 'roles' => array( 'editor' => array( 'menu:plugins.php' => 1 ) ), 'users' => array() ),
 );
 $GLOBALS['__user'] = sv_user( 'administrator', 12, true );
-$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'editor' );
+$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'editor', 'open' => '1' );
 
 ob_start();
 sv_access_render();
@@ -227,7 +243,7 @@ $GLOBALS['__options'] = array(
 	),
 );
 $GLOBALS['__user'] = sv_user( 'administrator', 12, true );
-$_GET = array( 'page' => 'sv-access', 'scope' => 'user', 'id' => '10' );
+$_GET = array( 'page' => 'sv-access', 'scope' => 'user', 'id' => '10', 'open' => '1' );
 
 ob_start();
 sv_access_render();
@@ -263,7 +279,7 @@ $GLOBALS['__options'] = array(
 	),
 );
 $GLOBALS['__user'] = sv_user( 'administrator', 12, true );
-$_GET = array( 'page' => 'sv-access', 'scope' => 'user', 'id' => '10' );
+$_GET = array( 'page' => 'sv-access', 'scope' => 'user', 'id' => '10', 'open' => '1' );
 
 ob_start();
 sv_access_render();
@@ -298,7 +314,7 @@ group( 'Marcação em cascata: ganchos para o JS' );
 
 $GLOBALS['__options'] = array( 'sv_access_rules' => array( 'roles' => array(), 'users' => array() ) );
 $GLOBALS['__user'] = sv_user( 'administrator', 12, true );
-$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'editor' );
+$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'editor', 'open' => '1' );
 
 sv_fake_menu();
 sv_access_registry_flush();
@@ -328,7 +344,7 @@ $GLOBALS['__options'] = array(
 		'users' => array(),
 	),
 );
-$_GET = array( 'page' => 'sv-access', 'scope' => 'user', 'id' => '10' );
+$_GET = array( 'page' => 'sv-access', 'scope' => 'user', 'id' => '10', 'open' => '1' );
 
 ob_start();
 sv_access_render();
@@ -348,7 +364,7 @@ $GLOBALS['__options'] = array(
 	),
 );
 $GLOBALS['__user'] = sv_user( 'administrator', 12, true );
-$_GET = array( 'page' => 'sv-access', 'scope' => 'user', 'id' => '10' );
+$_GET = array( 'page' => 'sv-access', 'scope' => 'user', 'id' => '10', 'open' => '1' );
 sv_fake_menu();
 sv_access_registry_flush();
 
@@ -379,7 +395,7 @@ group( 'Contador acompanha a marcação' );
 
 $GLOBALS['__options'] = array( 'sv_access_rules' => array( 'roles' => array(), 'users' => array() ) );
 $GLOBALS['__user'] = sv_user( 'administrator', 12, true );
-$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'editor' );
+$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'editor', 'open' => '1' );
 sv_fake_menu();
 sv_access_registry_flush();
 
@@ -397,7 +413,7 @@ group( 'Administrador configurável na tela' );
 
 $GLOBALS['__options'] = array( 'sv_access_rules' => array( 'roles' => array(), 'users' => array() ) );
 $GLOBALS['__user'] = sv_user( 'administrator', 12, true );
-$_GET = array( 'page' => 'sv-access', 'scope' => 'user', 'id' => '12' );
+$_GET = array( 'page' => 'sv-access', 'scope' => 'user', 'id' => '12', 'open' => '1' );
 sv_fake_menu();
 sv_access_registry_flush();
 
@@ -437,7 +453,7 @@ group( 'Opções fora do alcance do papel (pedido do Anderson)' );
 // manage_options. Não devem nem aparecer como opção de ocultar.
 $GLOBALS['__options'] = array( 'sv_access_rules' => array( 'roles' => array( 'author' => array() ), 'users' => array() ) );
 $GLOBALS['__user']    = sv_user( 'administrator', 12, true );
-$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'author' );
+$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'author', 'open' => '1' );
 
 sv_fake_menu();
 sv_access_registry_flush();
@@ -484,7 +500,7 @@ ok( ! isset( $inac_admin['menu:plugins.php'] ), 'administrador acessa Plugins' )
 group( 'Opções fora do alcance: contagem da tela' );
 
 $GLOBALS['__options'] = array( 'sv_access_rules' => array( 'roles' => array( 'author' => array( 'menu:tools.php' => 1 ) ), 'users' => array() ) );
-$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'author' );
+$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'author', 'open' => '1' );
 
 ob_start();
 sv_access_render();
@@ -539,7 +555,7 @@ $inac_com = sv_access_inaccessible_keys( 'role', 'author' );
 ok( ! isset( $inac_com['menu:googlesitekit-dashboard'] ), 'o filtro do plugin torna o item alcançável' );
 
 // E o item aparece na tela, pronto para ser marcado.
-$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'author' );
+$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'author', 'open' => '1' );
 ob_start();
 sv_access_render();
 $html_sk = (string) ob_get_clean();
@@ -550,7 +566,7 @@ ok( false !== strpos( $html_sk, 'value="menu:googlesitekit-dashboard"' ), 'Site 
 $GLOBALS['menu'][] = array( 'Configurações', 'manage_options', 'options-general.php' );
 sv_access_registry_flush();
 
-$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'author' );
+$_GET = array( 'page' => 'sv-access', 'scope' => 'role', 'id' => 'author', 'open' => '1' );
 ob_start();
 sv_access_render();
 $html_sk2 = (string) ob_get_clean();
