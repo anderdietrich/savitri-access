@@ -772,3 +772,145 @@
 	color: var(--sv-red);
 	font-weight: 600;
 }
+
+/* ---------- status de versão (mesmo desenho do Bridge) ---------- */
+
+.sv-pill--unknown {
+	background: rgba(255, 255, 255, 0.08);
+	border-color: rgba(255, 255, 255, 0.2);
+	color: #c6d6e6;
+}
+
+.sv-pill--unknown .sv-pill__dot {
+	background: #8b9bb0;
+}
+
+.sv-app .sv-hero a.sv-hero__update,
+.sv-app .sv-hero a.sv-hero__update:visited {
+	position: relative;
+	z-index: 1;
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	padding: 7px 14px 7px 11px;
+	border-radius: 999px;
+	border: 1px solid #3ddc84;
+	background: #3ddc84;
+	color: #06231a;
+	font-size: 12.5px;
+	font-weight: 700;
+	text-decoration: none;
+	white-space: nowrap;
+	box-shadow: none;
+}
+
+.sv-app .sv-hero a.sv-hero__update:hover,
+.sv-app .sv-hero a.sv-hero__update:focus {
+	background: #b7f7d2;
+	border-color: #b7f7d2;
+	color: #06231a;
+	box-shadow: 0 0 0 4px rgba(61, 220, 132, 0.25);
+}
+
+.sv-app .sv-hero a.sv-hero__update:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: 2px;
+}
+
+.sv-hero__update-icon {
+	display: grid;
+	place-items: center;
+	width: 17px;
+	height: 17px;
+	border-radius: 50%;
+	background: #3ddc84;
+	color: #0d1b2b;
+	font-size: 11px;
+	font-weight: 800;
+	line-height: 1;
+}
+
+.sv-hero__check {
+	position: relative;
+	z-index: 1;
+	margin: 0;
+	display: inline-flex;
+}
+
+.sv-icon-btn {
+	display: inline-grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	min-height: 34px !important;
+	padding: 0 !important;
+	line-height: 1 !important;
+	border-radius: 999px !important;
+	border: 1px solid rgba(255, 255, 255, 0.22) !important;
+	background: rgba(255, 255, 255, 0.08) !important;
+	color: #cfe0f2 !important;
+	cursor: pointer;
+	transition: background 0.15s ease, color 0.15s ease, transform 0.3s ease;
+}
+
+.sv-icon-btn:hover,
+.sv-icon-btn:focus {
+	background: rgba(255, 255, 255, 0.18) !important;
+	color: #fff !important;
+}
+
+.sv-icon-btn:active svg {
+	transform: rotate(180deg);
+}
+
+.sv-icon-btn svg {
+	transition: transform 0.35s ease;
+}
+
+.sv-app .sv-alert {
+	position: relative;
+	padding-right: 44px;
+}
+
+.sv-alert__close {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	display: grid;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	min-height: 26px !important;
+	padding: 0 !important;
+	line-height: 1 !important;
+	border: 0 !important;
+	border-radius: 7px !important;
+	background: transparent !important;
+	color: currentColor !important;
+	opacity: 0.55;
+	cursor: pointer;
+	box-shadow: none !important;
+	transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.sv-alert__close:hover,
+.sv-alert__close:focus {
+	opacity: 1;
+	background: rgba(13, 27, 43, 0.09) !important;
+}
+
+.sv-alert--ok .sv-alert__close:hover,
+.sv-alert--ok .sv-alert__close:focus {
+	background: rgba(17, 96, 58, 0.12) !important;
+}
+
+.sv-alert--error .sv-alert__close:hover,
+.sv-alert--error .sv-alert__close:focus {
+	background: rgba(140, 29, 23, 0.12) !important;
+}
+
+.sv-alert__close:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 1px;
+	opacity: 1;
+}

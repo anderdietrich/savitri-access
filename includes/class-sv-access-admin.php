@@ -126,6 +126,8 @@ function sv_access_assets( $hook ) {
 	}
 
 	wp_enqueue_style( 'sv-access', SV_ACCESS_URL . 'assets/admin.css', array(), SV_ACCESS_VERSION );
+
+	wp_enqueue_script( 'sv-access-notices', SV_ACCESS_URL . 'assets/notices.js', array(), SV_ACCESS_VERSION, true );
 }
 add_action( 'admin_enqueue_scripts', 'sv_access_assets' );
 
@@ -441,8 +443,12 @@ function sv_access_render() {
 					);
 					?>
 				</span>
+				<?php sv_access_render_version_pill(); ?>
 			</div>
 		</header>
+
+		<?php sv_access_render_captured_notices(); ?>
+		<?php sv_access_render_page_notices( isset( $_GET['sv_access_notice'] ) ? sanitize_key( wp_unslash( $_GET['sv_access_notice'] ) ) : '' ); ?>
 
 		<?php if ( 'saved' === $msg ) : ?>
 			<div class="sv-alert sv-alert--ok"><span class="sv-alert__body"><?php esc_html_e( 'Permissões atualizadas.', 'savitri-access' ); ?></span></div>

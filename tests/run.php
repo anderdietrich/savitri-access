@@ -1,4 +1,27 @@
 <?php
+if ( ! class_exists( 'WP_Error' ) ) {
+	class WP_Error {
+		private $c; private $m;
+		public function __construct( $c = '', $m = '' ) { $this->c = $c; $this->m = $m; }
+		public function get_error_code() { return $this->c; }
+		public function get_error_message() { return $this->m; }
+	}
+}
+
+function is_wp_error( $t ) { return $t instanceof WP_Error; }
+
+
+/* --- stubs exigidos pelo updater/avisos (nenhuma chamada de rede nos testes) --- */
+function wp_remote_get( $url, $args = array() ) {
+	return array( 'code' => 404, 'body' => '{}' );
+}
+function wp_remote_retrieve_response_code( $r ) { return (int) ( $r['code'] ?? 0 ); }
+function wp_remote_retrieve_body( $r ) { return (string) ( $r['body'] ?? '' ); }
+function wp_enqueue_script( $a = '', $b = '', $c = array(), $d = '', $e = false ) { return true; }
+function get_current_screen() { return null; }
+function wp_kses_post( $t ) { return (string) $t; }
+function wp_json_encode( $v ) { return json_encode( $v ); }
+
 /**
  * Testes do Savitri Access, sem WordPress: stubs mínimos.
  *
