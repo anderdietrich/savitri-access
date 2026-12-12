@@ -275,7 +275,7 @@ function sv_access_github_latest( $fresh = false ) {
 			// O pacote da etiqueta: mesma estrutura de pasta que a release anexada.
 			$feed['zip'] = '' !== $zip
 				? $zip
-				: 'https://api.github.com/repos/' . $repo . '/zipball/' . rawurlencode( $feed['tag'] );
+				: 'https://github.com/' . $repo . '/releases/download/' . rawurlencode( $feed['tag'] ) . '/savitri-access.zip';
 		}
 
 		return $feed;
@@ -328,7 +328,7 @@ function sv_access_github_latest( $fresh = false ) {
 	}
 
 	if ( '' === $melhor['zip'] ) {
-		$melhor['zip'] = 'https://api.github.com/repos/' . $repo . '/zipball/' . rawurlencode( $melhor['tag'] );
+		$melhor['zip'] = 'https://github.com/' . $repo . '/releases/download/' . rawurlencode( $melhor['tag'] ) . '/savitri-access.zip';
 	}
 
 	return $melhor;
