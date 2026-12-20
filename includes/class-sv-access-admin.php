@@ -66,13 +66,16 @@ function sv_access_register_parent() {
 
 	// 'read': é um atalho; a limpeza em sv_access_order_parent_menu() tira o
 	// pai de quem não alcança nenhuma das telas.
+	// O ícone é a logo da Savitri, não um dashicon: o CSS de
+	// sv_access_menu_icon_css() a pinta com a cor do item e no tamanho dos
+	// outros ícones. A URL também serve de reserva se a máscara não pintar.
 	add_menu_page(
 		__( 'Savitri', 'savitri-access' ),
 		__( 'Savitri', 'savitri-access' ),
 		'read',
 		$slug,
 		'sv_access_render',
-		'dashicons-superhero',
+		SV_ACCESS_URL . 'assets/img/savitri.svg',
 		58
 	);
 

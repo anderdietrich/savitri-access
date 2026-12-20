@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Savitri Access
  * Description:       Controla quais recursos do painel do WordPress cada papel e cada usuário enxerga: oculta menus, submenus, widgets do dashboard e barra de administração, e bloqueia o acesso direto pela URL.
- * Version:           1.8.3
+ * Version:           1.8.4
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Anderson Dietrich
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SV_ACCESS_VERSION', '1.8.3' );
+define( 'SV_ACCESS_VERSION', '1.8.4' );
 define( 'SV_ACCESS_FILE', __FILE__ );
 define( 'SV_ACCESS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SV_ACCESS_URL', plugin_dir_url( __FILE__ ) );
@@ -50,6 +50,7 @@ function sv_access_include( $relative ) {
 
 sv_access_include( 'includes/class-sv-access-admin-bar.php' );
 require_once SV_ACCESS_DIR . 'includes/class-sv-access-admin.php';
+require_once SV_ACCESS_DIR . 'includes/class-sv-access-menu-icon.php';
 
 // Atualização pelo GitHub (repositório público anderdietrich/savitri-access).
 require_once SV_ACCESS_DIR . 'includes/class-savitri-access-update.php';
