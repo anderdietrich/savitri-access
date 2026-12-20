@@ -24,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
  * @return void
  */
 function sv_access_menu_icon_css() {
-	$url = SV_ACCESS_URL_URL . 'assets/img/savitri.svg';
+	$url = SV_ACCESS_URL . 'assets/img/savitri.svg';
 	$sel = '#adminmenu .wp-menu-image img[src$="savitri.svg"],'
 		. '#adminmenu .wp-menu-image img[src$="savitri.png"]';
 
